@@ -9,8 +9,6 @@ services:
     volumes:
       - labelix_db:/app/backend/data
       - labelix_uploads:/app/backend/uploads
-      - ./models:/app/models:ro
-      - ./yolo11n.pt:/app/yolo11n.pt:ro
     environment:
       - YOLO_CONFIG_DIR=/tmp/ultralytics
     restart: unless-stopped
