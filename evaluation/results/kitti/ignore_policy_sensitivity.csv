@@ -1,0 +1,7 @@
+policy,class,TP,FP,FN,precision,recall,f1
+Ignore overlapping objects,car,4156,2104,1560,0.6639,0.7271,0.6941
+Ignore overlapping objects,truck,49,63,174,0.4375,0.2197,0.2925
+Ignore overlapping objects,pedestrian,480,346,441,0.5811,0.5212,0.5495
+Count all unmatched predictions as FP,car,4156,2516,1560,0.6229,0.7271,0.671
+Count all unmatched predictions as FP,truck,49,216,174,0.1849,0.2197,0.2008
+Count all unmatched predictions as FP,pedestrian,480,528,441,0.4762,0.5212,0.4977
