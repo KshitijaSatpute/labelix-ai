@@ -1,0 +1,15 @@
+{
+  "model": "yolo11n.pt",
+  "model_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+  "split": "KITTI validation",
+  "images": 1496,
+  "imgsz": 640,
+  "confidence": 0.001,
+  "nms_iou": 0.7,
+  "classes_coco": [
+    0,
+    2,
+    7
+  ],
+  "device": "0"
+}

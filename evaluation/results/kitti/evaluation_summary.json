@@ -1,0 +1,11 @@
+{
+  "images": 1496,
+  "mAP50": 0.4887155758910999,
+  "mAP50_95": 0.2413085219416141,
+  "micro_precision_025": 0.6508752431230898,
+  "micro_recall_025": 0.6829446064139941,
+  "micro_f1_025": 0.6665243989187651,
+  "matching_iou": 0.5,
+  "ignore_ioa": 0.5,
+  "evaluation_type": "custom_3_class_coco_style"
+}
