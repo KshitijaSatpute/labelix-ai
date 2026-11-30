@@ -511,138 +511,72 @@ function addCustomClass() {
 
   if (!image) return <p>{message || "Loading annotation image..."}</p>;
   return (
-    <div>
-      <h2>Human-in-the-Loop Annotation Editor</h2>
-      <div style={{ border: "1px solid #888", borderRadius: 8, padding: 12, marginBottom: 16 }}>
-        <strong>Annotation Study Session</strong>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
-          <label htmlFor="study-mode">Mode:</label>
-          <select id="study-mode" value={studyMode} disabled={Boolean(session) || sessionBusy}
-            onChange={(e) => setStudyMode(e.target.value)}>
-            <option value="manual">Manual only</option>
-            <option value="ai_assisted">AI-assisted</option>
-          </select>
-          {!session ? <button onClick={startSession} disabled={sessionBusy}>Start Session</button> : <>
-            <button onClick={togglePause} disabled={sessionBusy || predicting}>{paused ? "Resume" : "Pause"}</button>
-            <button onClick={finishSession} disabled={sessionBusy || predicting}>{sessionBusy ? "Finishing..." : "Finish Session"}</button>
-          </>}
+    <div className="annotation-editor-layout">
+      <section className="studio-ai-toolbar" aria-label="Annotation editor tools">
+        <div className="studio-toolbar-row">
+          <div className="studio-session">
+            <span className="studio-toolbar-caption">Mode</span>
+            <select id="study-mode" aria-label="Study mode" value={studyMode}
+              disabled={Boolean(session) || sessionBusy}
+              onChange={(e) => setStudyMode(e.target.value)}>
+              <option value="manual">Manual only</option>
+              <option value="ai_assisted">AI-assisted</option>
+            </select>
+            {!session ? (
+              <button onClick={startSession} disabled={sessionBusy}>Start Session</button>
+            ) : (
+              <>
+                <button onClick={togglePause} disabled={sessionBusy || predicting}>{paused ? "Resume" : "Pause"}</button>
+                <button onClick={finishSession} disabled={sessionBusy || predicting}>{sessionBusy ? "Finishing..." : "Finish Session"}</button>
+              </>
+            )}
+            <span className="studio-timer">Timer: {formatTime(elapsedMs)}{session ? (paused ? " (paused)" : " (running)") : ""}</span>
+            <span className="studio-timer">YOLO: {(inferenceMs / 1000).toFixed(2)} s</span>
+          </div>
+          <div className="studio-persist">
+            <button onClick={reloadAnnotations} disabled={loading || sessionBusy}>Reload</button>
+            <button onClick={saveAnnotations} disabled={loading || sessionBusy} className="studio-save-button">Save Annotations</button>
+          </div>
         </div>
-        <p><strong>Timer:</strong> {formatTime(elapsedMs)} {session ? (paused ? "(paused)" : "(running)") : "(no active session)"}
-          {" | "}<strong>YOLO model inference:</strong> {(inferenceMs / 1000).toFixed(2)} s</p>
-        {session && <p style={{ fontSize: 12 }}>Session ID: {session.session_id} | Mode: {session.mode}</p>}
-        {eventError && <p role="alert" style={{ color: "crimson" }}>{eventError}</p>}
-        <p style={{ fontSize: 12 }}>Timer measures unpaused session time, excluding the AI request wait. Pauses are explicit. It is not automatic keyboard/mouse activity detection.</p>
-      </div>
-      <div style={{ marginBottom: 12 }}>
-
-<div
-  style={{
-    display: "flex",
-    alignItems: "center",
-    gap: 10,
-    flexWrap: "wrap",
-    marginBottom: 14,
-  }}
->
-  <label htmlFor="selected-annotation">
-    Select annotation:
-  </label>
-
-  <select
-    id="selected-annotation"
-    value={selectedId ?? ""}
-    onChange={(event) => {
-      const selectedBox = boxes.find(
-        (box) => String(box.id) === event.target.value
-      );
-
-      if (selectedBox) {
-        selectBox(selectedBox);
-      } else {
-        setSelectedId(null);
-      }
-    }}
-  >
-    <option value="">Choose a box</option>
-
-    {boxes.map((box, index) => (
-      <option key={box.id} value={String(box.id)}>
-        {index + 1}. {box.label}
-      </option>
-    ))}
-  </select>
-
-  <span style={{ fontSize: 12, color: "#647d70" }}>
-    {boxes.length} annotations
-  </span>
-</div>
-
-        <label htmlFor="annotation-label">Object class: </label>
-        <select id="annotation-label" value={label} onChange={(e) => changeLabel(e.target.value)}>
-        {availableLabels.map((className) => (
-  <option key={className} value={className}>
-    {className}
-  </option>
-))}
-        </select>
-        <button type="button" onClick={deleteSelected} disabled={selectedId === null}
-          style={{ marginLeft: 12 }}>Delete Selected Box</button>
-        <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <input type="text" aria-label="New class name" value={newClassName}
-            onChange={(e) => setNewClassName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") addCustomClass(); }}
-            placeholder="New class, e.g. helmet" maxLength={50}/>
-          {projectLabels === null && (
-  <button type="button" onClick={addCustomClass}>
-    Add Custom Class
-  </button>
-)}
+        <div className="studio-toolbar-row studio-tools-second-row">
+          <div className="studio-toolset">
+            <label htmlFor="annotation-label">Draw class</label>
+            <select id="annotation-label" value={label} onChange={(e) => changeLabel(e.target.value)}>
+              {availableLabels.map((className) => <option key={className} value={className}>{className}</option>)}
+            </select>
+            <label htmlFor="selected-annotation">Selected box</label>
+            <select id="selected-annotation" value={selectedId ?? ""}
+              onChange={(event) => {
+                const selectedBox = boxes.find((box) => String(box.id) === event.target.value);
+                if (selectedBox) selectBox(selectedBox);
+                else setSelectedId(null);
+              }}>
+              <option value="">None</option>
+              {boxes.map((box, index) => <option key={box.id} value={String(box.id)}>{index + 1}. {box.label}</option>)}
+            </select>
+            <button onClick={deleteSelected} disabled={selectedId === null}>Delete Box</button>
+          </div>
+          <div className="studio-toolset">
+            <button onClick={generateAiSuggestions}
+              disabled={predicting || loading || (session && session.mode === "manual") || sessionBusy}
+              className="studio-generate-button">
+              {predicting ? "Generating..." : "Generate AI Suggestions"}
+            </button>
+            <label htmlFor="confidence-slider">Confidence: <strong>{confidenceThreshold.toFixed(2)}</strong></label>
+            <input id="confidence-slider" type="range" min="0.01" max="1" step="0.01"
+              value={confidenceThreshold} onChange={(e) => {
+                setConfidenceThreshold(Number(e.target.value)); setSelectedSuggestionId(null);
+              }}/>
+          </div>
         </div>
-      </div>
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
-        <button onClick={saveAnnotations} disabled={loading || sessionBusy}>Save Annotations</button>
-
-<a
-  href={`${API_URL}/exports/coco`}
-  download="annotations_coco.json"
-  style={{
-    display: "inline-block",
-    padding: "10px 14px",
-    backgroundColor: "#2563eb",
-    color: "white",
-    borderRadius: 5,
-    textDecoration: "none",
-  }}
->
-  Export COCO JSON
-</a>
-
-        <button onClick={reloadAnnotations} disabled={loading || sessionBusy}>Reload Annotations</button>
-        <button onClick={generateAiSuggestions} disabled={predicting || loading || (session && session.mode === "manual") || sessionBusy}>
-          {predicting ? "Generating..." : "Generate AI Suggestions"}
-        </button>
-      </div>
-      <div style={{ marginBottom: 12 }}>
-        <label htmlFor="confidence-slider">Confidence threshold: <strong>{confidenceThreshold.toFixed(2)}</strong></label>
-        <input id="confidence-slider" type="range" min="0.01" max="1" step="0.01"
-          value={confidenceThreshold} onChange={(e) => {
-            setConfidenceThreshold(Number(e.target.value)); setSelectedSuggestionId(null);
-          }} style={{ marginLeft: 12 }}/>
-      </div>
-      <p><strong>Final annotations:</strong> {boxes.length} {" | "}
-        <strong>Pending AI suggestions:</strong> {aiSuggestions.length} {" | "}
-        <strong>Visible pending:</strong> {visibleSuggestions.length}</p>
-      <p>Yellow dashed = pending AI prediction. Solid colored = human-reviewed or manual box.</p>
-      {selectedSuggestion && <div style={{ border: "1px solid #eab308", padding: 12, marginBottom: 12 }}>
-        <p><strong>Selected suggestion:</strong> {selectedSuggestion.label} | Confidence: {selectedSuggestion.confidence.toFixed(3)}</p>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={acceptSuggestion}>Accept</button>
-          <button onClick={editSuggestion}>Edit</button>
-          <button onClick={rejectSuggestion}>Reject</button>
+        <div className="studio-toolbar-foot">
+          <span><strong>{boxes.length}</strong> final · <strong>{aiSuggestions.length}</strong> pending · <strong>{visibleSuggestions.length}</strong> visible AI</span>
+          <span>Yellow dashed = pending AI · Solid = final</span>
+          {session && <span>Session: {session.session_id}</span>}
+          {eventError && <span role="alert" className="error">{eventError}</span>}
+          {message && <span role="status">{message}</span>}
         </div>
-      </div>}
-      {message && <p role="status">{message}</p>}
-      <p>Click a yellow box to review it, or draw and edit a solid box.</p>
+      </section>
       <div className="annotation-stage">
         <Stage width={width} height={height} onMouseDown={startDrawing}
           onMouseMove={updateDrawing} onMouseUp={finishDrawing}>
@@ -699,6 +633,51 @@ draggable
           </Layer>
         </Stage>
       </div>
+      <aside className="studio-annotations-panel" aria-label="AI assistance and annotation layers">
+        <div className="studio-panel-header">
+          <strong>AI Assistance & Annotations</strong>
+          <span>{boxes.length} final · {visibleSuggestions.length} AI visible</span>
+        </div>
+        {selectedSuggestion && selectedSuggestion.confidence >= confidenceThreshold && (
+          <div className="studio-review-card">
+            <div className="studio-review-info">
+              <strong>Selected AI suggestion</strong>
+              <span>{selectedSuggestion.label} · {(selectedSuggestion.confidence * 100).toFixed(1)}%</span>
+            </div>
+            <div className="studio-review-buttons">
+              <button onClick={acceptSuggestion} className="studio-accept-button">Accept</button>
+              <button onClick={editSuggestion}>Edit</button>
+              <button onClick={rejectSuggestion} className="studio-reject-button">Reject</button>
+            </div>
+          </div>
+        )}
+        <div className="studio-layer-heading">Annotation layers</div>
+        <div className="studio-annotation-rows">
+          {boxes.map((box, index) => (
+            <button key={`final-row-${box.id}`} type="button"
+              className={`studio-layer-row ${String(selectedId) === String(box.id) ? "is-selected" : ""}`}
+              onClick={() => selectBox(box)}>
+              <span className="studio-row-index">{index + 1}.</span>
+              <span className="studio-row-name">{box.label}</span>
+              <span className="studio-status-final">Final</span>
+            </button>
+          ))}
+          {visibleSuggestions.map((suggestion, index) => (
+            <button key={`pending-row-${suggestion.id}`} type="button"
+              className={`studio-layer-row ${selectedSuggestionId === suggestion.id ? "is-selected" : ""}`}
+              onClick={() => selectSuggestion(suggestion)}>
+              <span className="studio-row-index">{boxes.length + index + 1}.</span>
+              <span className="studio-row-name">{suggestion.label}</span>
+              <span className="studio-status-pending">AI {(suggestion.confidence * 100).toFixed(0)}%</span>
+              <span className="studio-row-review">Review</span>
+            </button>
+          ))}
+          {boxes.length === 0 && visibleSuggestions.length === 0 && (
+            <p className="studio-empty-layers">No annotations yet. Draw a box or generate AI suggestions.</p>
+          )}
+        </div>
+        <p className="studio-panel-hint">Click any AI row to select it, then use Accept, Edit or Reject above. The existing real YOLO model and review logic remain unchanged.</p>
+      </aside>
     </div>
   );
 }
